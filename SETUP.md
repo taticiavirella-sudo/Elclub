@@ -62,7 +62,10 @@ npm run web
      porque esas quedan visibles en la página igual. No pasa nada: son datos públicos.
    - **Entornos: Production, Preview y Development** (marcá los tres).
    - Si ya la creaste como Secret, no se puede cambiar: borrala y creala de nuevo como Config.
+   - `EXPO_PUBLIC_SUPABASE_URL` va **sola**, sin nada después de `.supabase.co` (ni `/rest/v1`, ni barra final).
    - En `EXPO_PUBLIC_APP_URL` poné la dirección que te da Vercel (podés corregirla después y volver a publicar).
+   - **Si cambiás una variable, tenés que volver a publicar** (Deployments → los tres puntos del último → Redeploy).
+     Los valores quedan guardados dentro de la web en el momento de publicarla.
 4. **Deploy**. Cada vez que se aprueba un cambio en `main`, Vercel publica la versión nueva solo.
 
 Después, en Supabase **Authentication → URL Configuration → Site URL**, poné esa misma dirección.

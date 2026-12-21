@@ -3,7 +3,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { isConfigured, supabase, errorText } from "@/lib/supabase";
+import { configProblem, supabase, errorText } from "@/lib/supabase";
 import { Button, ErrorBox, Field, Screen, Subtitle, Title } from "@/ui/kit";
 import { colors, fonts } from "@/ui/theme";
 
@@ -43,7 +43,7 @@ export default function Login() {
           Se terminó el debate
         </Text>
 
-        {!isConfigured && <ErrorBox message="Falta configurar Supabase (ver SETUP.md)." />}
+        {configProblem && <ErrorBox message={`La app está mal configurada: ${configProblem}`} />}
 
         {!sent ? (
           <>
@@ -52,7 +52,7 @@ export default function Login() {
             <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email"
               keyboardType="email-address" placeholder="vos@ejemplo.com" onSubmitEditing={() => validEmail && sendCode()} />
             <ErrorBox message={error} />
-            <Button label="Mandame el código" onPress={sendCode} disabled={!validEmail} loading={busy} />
+            <Button label="Mandame el código" onPress={sendCode} disabled={!validEmail || !!configProblem} loading={busy} />
           </>
         ) : (
           <>
