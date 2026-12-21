@@ -87,8 +87,8 @@ export default function PartidoDetalle() {
           {vote.status === "open" && (
             <>
               <T muted style={{ fontSize: 14 }}>
-                Cierra el {fmtDateTime(m.votesCloseAt)}. Votaron {vote.votes} de {m.teamA.length + m.teamB.length};
-                hacen falta {vote.needed} para que valga. Los resultados se ven cuando cierra.
+                Cierra el {fmtDateTime(m.votesCloseAt)}. {vote.votes === 1 ? "Votó 1" : `Votaron ${vote.votes}`}; hacen falta {vote.needed} para
+                que valga (75% de los que jugaron y tienen cuenta, mínimo 3). Los resultados se ven cuando cierra.
               </T>
               {vote.i_voted ? (
                 <Card style={{ marginTop: 12 }}><T>✔ Ya votaste. Tu voto es anónimo.</T></Card>

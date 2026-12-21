@@ -49,6 +49,22 @@ describe("computeTable", () => {
   });
 });
 
+describe("nota promedio", () => {
+  it("promedia las notas por partido del período y deja null si no tiene", () => {
+    const ms = [
+      match("2026-01-04", 1, 0, [line("a")], [line("b")]),
+      match("2026-02-04", 1, 0, [line("a")], [line("b")]),
+    ];
+    const ratings = [
+      { matchId: ms[0].id, playerId: "a", rating: 8 },
+      { matchId: ms[1].id, playerId: "a", rating: 6 },
+    ];
+    expect(byId(computeTable(ms, {}, ratings)).a.avgRating).toBeCloseTo(7);
+    expect(byId(computeTable(ms, { to: "2026-01-31" }, ratings)).a.avgRating).toBeCloseTo(8);
+    expect(byId(computeTable(ms, {}, ratings)).b.avgRating).toBeNull();
+  });
+});
+
 describe("sortTable", () => {
   it("ordena por columna y deja los sin efectividad al final", () => {
     const rows = computeTable([

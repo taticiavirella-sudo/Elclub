@@ -30,6 +30,7 @@ export default function EditarPartido() {
   const [closeChoice, setCloseChoice] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [goalsOk, setGoalsOk] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -87,9 +88,22 @@ export default function EditarPartido() {
     return null;
   }
 
+  /** Goles del marcador que no se asignaron a ningún jugador (puede pasar: gol en contra, nadie se acuerda). */
+  function unassigned(): string | null {
+    if (!played) return null;
+    const miss = ([["teamA", f!.scoreA ?? 0, f!.teamAName], ["teamB", f!.scoreB ?? 0, f!.teamBName]] as const)
+      .map(([t, score, n]) => [n, score - f![t].reduce((x, l) => x + l.goals, 0)] as const)
+      .filter(([, d]) => d > 0);
+    if (!miss.length) return null;
+    return miss.map(([n, d]) => `${n}: ${d} ${d === 1 ? "gol" : "goles"} sin asignar`).join(" · ") +
+      ". Si es así (gol en contra, nadie se acuerda), tocá Guardar de nuevo.";
+  }
+
   async function save() {
     const v = validate();
     if (v) { setErr(v); return; }
+    const u = unassigned();
+    if (u && !goalsOk) { setErr(u); setGoalsOk(true); return; }
     setBusy(true); setErr(null);
     try {
       const input: MatchInput = {

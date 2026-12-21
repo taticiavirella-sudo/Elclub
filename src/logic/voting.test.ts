@@ -35,8 +35,9 @@ describe("validateBallot", () => {
 
 describe("tally", () => {
   const closes = "2026-01-06T23:59:00Z";
-  it("el quórum es el 75% de los que jugaron, redondeando para arriba", () => {
+  it("el quórum es el 75% de los que pueden votar, redondeando para arriba, mínimo 3", () => {
     expect(quorumFor(4)).toBe(3);
+    expect(quorumFor(2)).toBe(3);
     expect(quorumFor(10)).toBe(8);
     expect(quorumFor(14)).toBe(11);
   });

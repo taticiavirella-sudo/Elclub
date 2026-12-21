@@ -9,6 +9,8 @@ Son 4 pasos, todos gratis. Tardás unos 30 minutos.
    Guardá la contraseña de la base en un lugar seguro.
 3. Cuando termine de crearse, andá a **SQL Editor → New query**, pegá todo el contenido de
    `supabase/migrations/20261221000000_base.sql` y tocá **Run**. Tiene que decir "Success".
+   Después hacé lo mismo, en orden, con cada archivo nuevo de `supabase/migrations/` (por ejemplo `20261221010000_ajustes.sql`).
+   **Cada vez que un cambio agrega un archivo ahí, hay que correrlo una vez** en el SQL Editor; si no, la app nueva falla.
 4. Copiá estos dos datos:
    - **Project URL** (algo como `https://abcdefgh.supabase.co`). Está en **Project Settings → Data API**
      (en el menú de la izquierda, abajo de "Integrations"). También aparece si tocás el botón **Connect** arriba de todo.

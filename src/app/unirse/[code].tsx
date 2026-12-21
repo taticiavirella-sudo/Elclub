@@ -22,7 +22,7 @@ export default function Unirse() {
       <ErrorBox message={error} />
       <Button label="Unirme" loading={busy} onPress={async () => {
         setBusy(true); setError(null);
-        try { const id = await joinClub(String(code)); router.replace(`/club/${id}`); }
+        try { const id = await joinClub(String(code)); router.replace(`/club/${id}/club`); }
         catch (e) { setError(errorText(e)); setBusy(false); }
       }} />
     </Screen>

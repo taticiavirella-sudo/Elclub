@@ -158,6 +158,44 @@ describe("votación", () => {
   });
 });
 
+describe("ajustes", () => {
+  it("el quórum cuenta solo a los que jugaron y tienen cuenta, con mínimo 3", async () => {
+    const { club, match, ids } = await setup();
+    // Dos jugadores más, sin cuenta, que también jugaron.
+    for (const n of ["Sin1", "Sin2", "Sin3", "Sin4"]) {
+      const pid = await one(U.admin, "insert into players (club_id, name) values ($1, $2) returning id", [club, n]);
+      await as(U.admin, "insert into match_players (match_id, player_id, team) values ($1, $2, 'A')", [match, pid]);
+    }
+    // 8 jugaron, 4 con cuenta -> 75% de 4 = 3.
+    const [s] = await as<{ needed: number }>(U.ana, "select * from vote_status($1)", [match]);
+    expect(s.needed).toBe(3);
+  });
+
+  it("el admin puede desvincular un jugador y otro miembro no", async () => {
+    const { ids } = await setup();
+    await expect(as(U.beto, "select unclaim_player($1)", [ids.ana])).rejects.toThrow(/admin/);
+    await as(U.admin, "select unclaim_player($1)", [ids.ana]);
+    expect(await one(U.admin, "select user_id from players where id = $1", [ids.ana])).toBeNull();
+  });
+
+  it("cada uno puede desvincularse a sí mismo", async () => {
+    const { ids } = await setup();
+    await as(U.beto, "select unclaim_player($1)", [ids.beto]);
+    expect(await one(U.admin, "select user_id from players where id = $1", [ids.beto])).toBeNull();
+  });
+
+  it("club_ratings devuelve las notas promedio de partidos cerrados", async () => {
+    const { club, match, ids } = await setup();
+    for (const n of ["ana", "beto", "caro"] as const)
+      await as(U[n], "select cast_vote($1, $2, $3)", [match, n === "ana" ? ids.beto : ids.ana, ratingsFor(ids, n, 8)]);
+    expect(await as(U.ana, "select * from club_ratings($1)", [club])).toHaveLength(0); // todavía abierta
+    await db.query("update matches set votes_close_at = now() - interval '1 minute' where id = $1", [match]);
+    const rows = await as<{ player_id: string; avg_rating: string }>(U.ana, "select * from club_ratings($1)", [club]);
+    expect(rows).toHaveLength(4);
+    expect(Number(rows.find((r) => r.player_id === ids.admin)!.avg_rating)).toBe(8);
+  });
+});
+
 describe("asistencia", () => {
   it("cada uno confirma solo por su jugador", async () => {
     const { match, ids } = await setup();

@@ -35,7 +35,8 @@ export default function Clubes() {
       <Screen>
         <Title>¿Cómo te llamás?</Title>
         <Subtitle>Es el nombre que van a ver tus amigos en la tabla.</Subtitle>
-        <Field label="Tu nombre" value={myName} onChangeText={setMyName} maxLength={30} placeholder="Ej: Santi" />
+        <Field label="Tu nombre" value={myName} onChangeText={setMyName} maxLength={30} placeholder="Ej: Santi"
+          onSubmitEditing={() => myName.trim() && run("name", async () => { await saveMyName(userId!, myName); await reload(); })} />
         <ErrorBox message={formError} />
         <Button label="Seguir" disabled={!myName.trim()} loading={busy === "name"}
           onPress={() => run("name", async () => { await saveMyName(userId!, myName); await reload(); })} />
@@ -63,7 +64,7 @@ export default function Clubes() {
         <Field label="Código del club" value={code} onChangeText={(t) => setCode(t.toUpperCase())} autoCapitalize="characters"
           maxLength={6} placeholder="Ej: K7P2QX" />
         <Button label="Unirme" variant="ghost" disabled={code.trim().length !== 6} loading={busy === "join"}
-          onPress={() => run("join", async () => { const id = await joinClub(code); router.push(`/club/${id}`); })} />
+          onPress={() => run("join", async () => { const id = await joinClub(code); router.push(`/club/${id}/club`); })} />
       </Section>
 
       <Section title="Crear un club">

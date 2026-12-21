@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Platform, Text, View } from "react-native";
 import { useClub } from "@/lib/club";
-import { addPlayer, claimPlayer, saveImport } from "@/lib/data";
+import { addPlayer, claimPlayer, saveImport, unclaimPlayer } from "@/lib/data";
 import { appLink, shareWhatsApp } from "@/lib/share";
 import { errorText } from "@/lib/supabase";
 import { importPrototype, type ProtoBackup } from "@/logic/importPrototype";
@@ -15,6 +15,8 @@ export default function ClubTab() {
   const { detail, loading, error, reload } = useClub();
   const [newName, setNewName] = useState("");
   const [addName, setAddName] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
+  const [unlinking, setUnlinking] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -65,10 +67,17 @@ export default function ClubTab() {
           <Subtitle>Elegí tu nombre en el plantel para que tus partidos y stats queden en tu perfil. Sin esto no podés votar.</Subtitle>
           <Row style={{ flexWrap: "wrap" }}>
             {unclaimed.map((p) => (
-              <Chip key={p.id} label={p.name} disabled={busy !== null}
-                onPress={() => run("claim", async () => { await claimPlayer(club.id, p.id); return `Listo, sos ${p.name}.`; })} />
+              <Chip key={p.id} label={p.name} selected={picked === p.id} disabled={busy !== null} onPress={() => setPicked(p.id)} />
             ))}
           </Row>
+          {picked && (
+            <Button label={`Sí, soy ${players.find((p) => p.id === picked)?.name}`} style={{ marginTop: 12 }} loading={busy === "claim"}
+              onPress={() => run("claim", async () => {
+                const name = players.find((p) => p.id === picked)?.name;
+                await claimPlayer(club.id, picked); setPicked(null);
+                return `Listo, sos ${name}. Si te equivocaste, podés desvincularte acá abajo en el plantel.`;
+              })} />
+          )}
           <View style={{ height: 12 }} />
           <Field label="No estoy en la lista: mi nombre" value={newName} onChangeText={setNewName} maxLength={30} />
           <Button label="Sumarme al plantel" variant="ghost" disabled={!newName.trim()} loading={busy === "claimNew"}
@@ -82,7 +91,17 @@ export default function ClubTab() {
             <T bold onPress={() => router.push({ pathname: "/jugador/[playerId]", params: { playerId: p.id, clubId: club.id } })}>
               {p.name}{p.id === myPlayerId ? " (vos)" : ""}
             </T>
-            <T muted style={{ fontSize: 13 }}>{p.user_id ? "Con cuenta" : "Sin cuenta: no vota"}</T>
+            <Row gap={8}>
+              <T muted style={{ fontSize: 13 }}>{p.user_id ? "Con cuenta" : "Sin cuenta: no vota"}</T>
+              {p.user_id && (isAdmin || p.id === myPlayerId) && !(p.id === myPlayerId && isAdmin && players.filter((x) => x.user_id).length === 1) && (
+                <Button small variant="danger" loading={busy === "unlink" + p.id}
+                  label={unlinking === p.id ? "¿Seguro?" : p.id === myPlayerId ? "No soy yo" : "Desvincular"}
+                  onPress={() => {
+                    if (unlinking !== p.id) { setUnlinking(p.id); return; }
+                    run("unlink" + p.id, async () => { await unclaimPlayer(p.id); setUnlinking(null); });
+                  }} />
+              )}
+            </Row>
           </Row>
         ))}
         {isAdmin && (

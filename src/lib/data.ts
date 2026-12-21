@@ -2,6 +2,7 @@
 // Las pantallas no hablan con Supabase directamente: llaman a estas funciones.
 import type { Match, PlayerLine } from "@/logic/types";
 import type { ImportResult } from "@/logic/importPrototype";
+import type { MatchRating } from "@/logic/stats";
 import { supabase } from "./supabase";
 
 export interface Club {
@@ -106,6 +107,11 @@ export async function claimPlayer(clubId: string, playerId: string | null, newNa
   check(await supabase.rpc("claim_player", { p_club: clubId, p_player: playerId, p_new_name: newName ?? null }));
 }
 
+/** Desvincular la cuenta de un jugador (admin, o uno mismo). */
+export async function unclaimPlayer(playerId: string) {
+  check(await supabase.rpc("unclaim_player", { p_player: playerId }));
+}
+
 // ---------- partidos ----------
 
 interface MatchRow {
@@ -200,6 +206,12 @@ export async function getResults(matchId: string): Promise<PlayerResult[]> {
 
 export async function castVote(matchId: string, mvpId: string, ratings: Record<string, number>) {
   check(await supabase.rpc("cast_vote", { p_match: matchId, p_mvp: mvpId, p_ratings: ratings }));
+}
+
+/** Notas promedio por jugador y partido (solo votaciones cerradas con quórum). */
+export async function getRatings(clubId: string): Promise<MatchRating[]> {
+  const rows = check(await supabase.rpc("club_ratings", { p_club: clubId })) as { match_id: string; player_id: string; avg_rating: number }[];
+  return (rows ?? []).map((r) => ({ matchId: r.match_id, playerId: r.player_id, rating: Number(r.avg_rating) }));
 }
 
 // ---------- asistencia ----------
