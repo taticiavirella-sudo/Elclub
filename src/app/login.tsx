@@ -1,0 +1,72 @@
+// Ingreso con email: te llega un código de 6 números y lo escribís acá.
+// Sin contraseñas que olvidar.
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { Text, View } from "react-native";
+import { isConfigured, supabase, errorText } from "@/lib/supabase";
+import { Button, ErrorBox, Field, Screen, Subtitle, Title } from "@/ui/kit";
+import { colors, fonts } from "@/ui/theme";
+
+export default function Login() {
+  const { next } = useLocalSearchParams<{ next?: string }>();
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());
+
+  async function sendCode() {
+    setBusy(true); setError(null);
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase() });
+    setBusy(false);
+    if (error) setError(errorText(error));
+    else setSent(true);
+  }
+
+  async function verify() {
+    setBusy(true); setError(null);
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: "email" });
+    setBusy(false);
+    if (error) setError("El código no es correcto o ya venció. Pedí uno nuevo.");
+    else router.replace((next as never) || "/clubes");
+  }
+
+  return (
+    <Screen>
+      <View style={{ flex: 1, justifyContent: "center", paddingVertical: 40 }}>
+        <Text style={{ fontFamily: fonts.display, fontSize: 64, color: colors.accent, textAlign: "center", textTransform: "uppercase", lineHeight: 64 }}>
+          El club
+        </Text>
+        <Text style={{ fontFamily: fonts.bodyBold, color: colors.muted, textAlign: "center", letterSpacing: 4, marginBottom: 40, textTransform: "uppercase", fontSize: 13 }}>
+          Se terminó el debate
+        </Text>
+
+        {!isConfigured && <ErrorBox message="Falta configurar Supabase (ver SETUP.md)." />}
+
+        {!sent ? (
+          <>
+            <Title>Entrar</Title>
+            <Subtitle>Poné tu email y te mandamos un código para entrar. No hace falta contraseña.</Subtitle>
+            <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email"
+              keyboardType="email-address" placeholder="vos@ejemplo.com" onSubmitEditing={() => validEmail && sendCode()} />
+            <ErrorBox message={error} />
+            <Button label="Mandame el código" onPress={sendCode} disabled={!validEmail} loading={busy} />
+          </>
+        ) : (
+          <>
+            <Title>Revisá tu email</Title>
+            <Subtitle>Te mandamos un código de 6 números a {email.trim()}. Si no lo ves, fijate en spam.</Subtitle>
+            <Field label="Código" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))}
+              keyboardType="number-pad" autoComplete="one-time-code" placeholder="123456" onSubmitEditing={() => code.length === 6 && verify()} />
+            <ErrorBox message={error} />
+            <Button label="Entrar" onPress={verify} disabled={code.length !== 6} loading={busy} />
+            <View style={{ height: 12 }} />
+            <Button label="Cambiar email" variant="ghost" onPress={() => { setSent(false); setCode(""); setError(null); }} />
+          </>
+        )}
+      </View>
+    </Screen>
+  );
+}
