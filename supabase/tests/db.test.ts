@@ -159,16 +159,24 @@ describe("votación", () => {
 });
 
 describe("ajustes", () => {
-  it("el quórum cuenta solo a los que jugaron y tienen cuenta, con mínimo 3", async () => {
+  it("el quórum es el 70% de todos los que jugaron y avisa cuántos no tienen cuenta", async () => {
     const { club, match, ids } = await setup();
     // Dos jugadores más, sin cuenta, que también jugaron.
     for (const n of ["Sin1", "Sin2", "Sin3", "Sin4"]) {
       const pid = await one(U.admin, "insert into players (club_id, name) values ($1, $2) returning id", [club, n]);
       await as(U.admin, "insert into match_players (match_id, player_id, team) values ($1, $2, 'A')", [match, pid]);
     }
-    // 8 jugaron, 4 con cuenta -> 75% de 4 = 3.
-    const [s] = await as<{ needed: number }>(U.ana, "select * from vote_status($1)", [match]);
-    expect(s.needed).toBe(3);
+    // 8 jugaron (4 sin cuenta) -> 70% de 8 = 5,6 -> 6.
+    const [s] = await as<{ needed: number; no_account: number }>(U.ana, "select * from vote_status($1)", [match]);
+    expect(s.needed).toBe(6);
+    expect(s.no_account).toBe(4);
+    // Con 10 jugadores, 7 votos.
+    for (const n of ["Sin5", "Sin6"]) {
+      const pid = await one(U.admin, "insert into players (club_id, name) values ($1, $2) returning id", [club, n]);
+      await as(U.admin, "insert into match_players (match_id, player_id, team) values ($1, $2, 'B')", [match, pid]);
+    }
+    const [s10] = await as<{ needed: number }>(U.ana, "select * from vote_status($1)", [match]);
+    expect(s10.needed).toBe(7);
   });
 
   it("el admin puede desvincular un jugador y otro miembro no", async () => {

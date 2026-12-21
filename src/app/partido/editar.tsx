@@ -174,7 +174,7 @@ export default function EditarPartido() {
 
       <Section title="Cierre de la votación">
         <T muted style={{ fontSize: 14, marginBottom: 8 }}>
-          Obligatorio. Hasta ese momento los que jugaron pueden votar el MVP y las notas. Hace falta que vote el 75%.
+          Obligatorio. Hasta ese momento los que jugaron pueden votar el MVP y las notas. Hace falta que vote el 70% de los que jugaron.
         </T>
         <Row style={{ flexWrap: "wrap" }}>
           {[1, 2, 3, 7].map((d) => (

@@ -87,9 +87,20 @@ export default function PartidoDetalle() {
           {vote.status === "open" && (
             <>
               <T muted style={{ fontSize: 14 }}>
-                Cierra el {fmtDateTime(m.votesCloseAt)}. {vote.votes === 1 ? "Votó 1" : `Votaron ${vote.votes}`}; hacen falta {vote.needed} para
-                que valga (75% de los que jugaron y tienen cuenta, mínimo 3). Los resultados se ven cuando cierra.
+                Cierra el {fmtDateTime(m.votesCloseAt)}. Votaron {vote.votes} de {m.teamA.length + m.teamB.length};
+                hacen falta {vote.needed} para que valga (70% de los que jugaron). Los resultados se ven cuando cierra.
               </T>
+              {vote.no_account > 0 && (
+                <Card style={{ marginTop: 12, borderLeftColor: colors.danger }}>
+                  <T bold>{vote.no_account === 1 ? "1 jugador de este partido no tiene cuenta" : `${vote.no_account} jugadores de este partido no tienen cuenta`}</T>
+                  <T muted style={{ fontSize: 14 }}>
+                    No pueden votar, pero cuentan para el quórum.
+                    {m.teamA.length + m.teamB.length - vote.no_account < vote.needed
+                      ? " Así como está, no se llega a los votos necesarios: invitalos al club por WhatsApp y que elijan su nombre en el plantel."
+                      : " Invitalos al club para que puedan votar."}
+                  </T>
+                </Card>
+              )}
               {vote.i_voted ? (
                 <Card style={{ marginTop: 12 }}><T>✔ Ya votaste. Tu voto es anónimo.</T></Card>
               ) : iPlayed ? (

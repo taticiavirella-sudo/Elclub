@@ -40,6 +40,8 @@ export interface VoteStatus {
   votes: number;
   needed: number;
   i_voted: boolean;
+  /** Cuántos de los que jugaron todavía no tienen cuenta (no pueden votar). */
+  no_account: number;
 }
 
 export interface PlayerResult {

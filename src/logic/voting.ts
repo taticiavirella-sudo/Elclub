@@ -5,8 +5,7 @@
 // - Nadie se vota a sí mismo (ni como MVP ni con nota).
 // - El voto es anónimo: el resultado no dice quién votó qué.
 // - La votación cierra en la fecha que fija el admin al cargar el partido.
-// - Hace falta que vote al menos el 75% de los que jugaron y tienen cuenta (mínimo 3 votos).
-//   Si no se llega, no hay MVP ni notas.
+// - Hace falta que vote al menos el 70% de los que jugaron (tengan cuenta o no). Si no se llega, no hay MVP ni notas.
 //
 // Reglas que todavía NO definió Santino y acá van con un valor provisorio:
 // - Escala de notas: enteros de 1 a 10.
@@ -14,8 +13,8 @@
 // - Los resultados se muestran recién cuando cierra la votación.
 import type { Match } from "./types";
 
-export const QUORUM = 0.75;
-export const MIN_VOTES = 3;
+/** Quórum: 70% de los que jugaron, redondeando para arriba. */
+export const QUORUM_PERCENT = 70;
 export const MIN_RATING = 1;
 export const MAX_RATING = 10;
 
@@ -28,8 +27,8 @@ export interface Ballot {
 
 export const playersOf = (m: Match): string[] => [...m.teamA, ...m.teamB].map((l) => l.playerId);
 
-/** Votos necesarios para que la votación valga, según cuántos de los que jugaron tienen cuenta. */
-export const quorumFor = (votersWithAccount: number): number => Math.max(MIN_VOTES, Math.ceil(votersWithAccount * QUORUM));
+/** Votos necesarios para que la votación valga. Cuenta con enteros para evitar errores de redondeo (10 × 0,7 = 7,0000001). */
+export const quorumFor = (playerCount: number): number => Math.ceil((playerCount * QUORUM_PERCENT) / 100);
 
 /** Devuelve un mensaje de error si el voto no es válido, o null si está bien. */
 export function validateBallot(match: Match, ballot: Ballot, alreadyVoted: string[]): string | null {
@@ -61,8 +60,8 @@ export type VoteOutcome =
  * @param closesAt momento de cierre que fijó el admin (ISO).
  * @param now momento actual (ISO). Se pasa de afuera para poder testearlo.
  */
-export function tally(match: Match, ballots: Ballot[], closesAt: string, now: string, votersWithAccount?: number): VoteOutcome {
-  const needed = quorumFor(votersWithAccount ?? playersOf(match).length);
+export function tally(match: Match, ballots: Ballot[], closesAt: string, now: string): VoteOutcome {
+  const needed = quorumFor(playersOf(match).length);
   const votes = ballots.length;
   if (now < closesAt) return { status: "open", votes, needed };
   if (votes < needed) return { status: "no_quorum", votes, needed };

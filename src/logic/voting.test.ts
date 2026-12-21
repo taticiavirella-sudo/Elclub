@@ -35,11 +35,11 @@ describe("validateBallot", () => {
 
 describe("tally", () => {
   const closes = "2026-01-06T23:59:00Z";
-  it("el quórum es el 75% de los que pueden votar, redondeando para arriba, mínimo 3", () => {
+  it("el quórum es el 70% de los que jugaron, redondeando para arriba", () => {
     expect(quorumFor(4)).toBe(3);
-    expect(quorumFor(2)).toBe(3);
-    expect(quorumFor(10)).toBe(8);
-    expect(quorumFor(14)).toBe(11);
+    expect(quorumFor(10)).toBe(7);
+    expect(quorumFor(14)).toBe(10);
+    expect(quorumFor(16)).toBe(12);
   });
   it("mientras está abierta no muestra resultados", () => {
     expect(tally(m, [ballot("a", "c")], closes, "2026-01-05T10:00:00Z")).toEqual({ status: "open", votes: 1, needed: 3 });
