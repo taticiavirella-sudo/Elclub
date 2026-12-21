@@ -21,7 +21,9 @@ export const supabase = createClient(config.url || "http://localhost", config.ke
     storage: Platform.OS === "web" ? undefined : AsyncStorage,
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: false,
+    // En web: si alguien toca el link del email en vez de escribir el código, la sesión
+    // viene en la dirección y la tomamos igual. En el celular no aplica.
+    detectSessionInUrl: Platform.OS === "web",
   },
 });
 

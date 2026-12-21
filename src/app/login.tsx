@@ -1,8 +1,9 @@
 // Ingreso con email: te llega un código de 6 números y lo escribís acá.
 // Sin contraseñas que olvidar.
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { useAuth } from "@/lib/auth";
 import { configProblem, supabase, errorText } from "@/lib/supabase";
 import { Button, ErrorBox, Field, Screen, Subtitle, Title } from "@/ui/kit";
 import { colors, fonts } from "@/ui/theme";
@@ -15,7 +16,11 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const { session } = useAuth();
   const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());
+
+  // Si ya hay sesión (por ejemplo, entró tocando el link del email), adentro.
+  if (session) return <Redirect href={(next as never) || "/clubes"} />;
 
   async function sendCode() {
     setBusy(true); setError(null);
@@ -57,7 +62,7 @@ export default function Login() {
         ) : (
           <>
             <Title>Revisá tu email</Title>
-            <Subtitle>Te mandamos un código de 6 números a {email.trim()}. Si no lo ves, fijate en spam.</Subtitle>
+            <Subtitle>Te mandamos un código de 6 números a {email.trim()}. Si no lo ves, fijate en spam y marcalo como “No es spam”.</Subtitle>
             <Field label="Código" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))}
               keyboardType="number-pad" autoComplete="one-time-code" placeholder="123456" onSubmitEditing={() => code.length === 6 && verify()} />
             <ErrorBox message={error} />
