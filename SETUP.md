@@ -56,9 +56,13 @@ npm run web
 
 1. Entrá a https://vercel.com con tu cuenta de GitHub.
 2. **Add New → Project** y elegí el repo `elclub`.
-3. En **Environment Variables** cargá las 3 variables de `.env.example` con tus datos
-   (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` y `EXPO_PUBLIC_APP_URL`).
-   En `EXPO_PUBLIC_APP_URL` poné la dirección que te da Vercel (podés corregirla después y volver a publicar).
+3. En **Environment Variables** cargá estas 3 variables con tus datos:
+   `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` y `EXPO_PUBLIC_APP_URL`.
+   - **Tipo: Config**, no Secret. Vercel no deja usar Secret en variables que empiezan con `EXPO_PUBLIC_`,
+     porque esas quedan visibles en la página igual. No pasa nada: son datos públicos.
+   - **Entornos: Production, Preview y Development** (marcá los tres).
+   - Si ya la creaste como Secret, no se puede cambiar: borrala y creala de nuevo como Config.
+   - En `EXPO_PUBLIC_APP_URL` poné la dirección que te da Vercel (podés corregirla después y volver a publicar).
 4. **Deploy**. Cada vez que se aprueba un cambio en `main`, Vercel publica la versión nueva solo.
 
 Después, en Supabase **Authentication → URL Configuration → Site URL**, poné esa misma dirección.
