@@ -31,15 +31,29 @@ Solución para la beta: mandar los emails desde una cuenta de Gmail.
    - Host: `smtp.gmail.com` · Port: `465`
    - Username: tu Gmail · Password: la contraseña de aplicación
 4. En **Authentication → Rate Limits**, subí "emails per hour" a 100.
-5. En **Authentication → Emails → Templates → Magic Link**, reemplazá el contenido por:
+5. En **Authentication → Emails → Templates** cambiá **dos** plantillas, porque Supabase usa una distinta
+   según si la persona entra por primera vez o no:
+   - **Confirm signup** (la primera vez que alguien entra). Asunto: `Tu código de El club`.
+   - **Magic Link** (las veces siguientes). Mismo asunto.
+
+   En las dos, reemplazá todo el contenido por:
 
    ```html
    <h2>Tu código para entrar a El club</h2>
    <p style="font-size:32px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
-   <p>Vence en 1 hora. Si no lo pediste, ignorá este email.</p>
+   <p>Escribilo en la app. Vence en 1 hora. Si no lo pediste, ignorá este email.</p>
    ```
 
-   Asunto: `Tu código de El club`. Sin este cambio llega un link en vez del código.
+   Si te olvidás de una, a esa gente le llega un link en inglés en vez del código. El link igual funciona
+   (si tocan el link, entran), pero es confuso.
+
+6. En **Authentication → URL Configuration → Site URL** poné la dirección de la web (la de Vercel, paso 4).
+   Ahí es adonde lleva el link si alguien lo toca.
+
+**Spam:** los emails que salen de un Gmail común suelen caer en spam la primera vez, sobre todo si están en inglés
+o tienen solo un link. Con la plantilla en castellano y el código mejora, pero no se arregla del todo.
+Pediles a tus amigos que, si lo encuentran en spam, toquen **“No es spam”**. La solución de verdad, para el
+lanzamiento, es mandar desde un dominio propio (ej: `hola@elclub.app`) con un servicio como Resend: necesita comprar el dominio.
 
 Gmail permite unos 500 emails por día: sobra para la beta. Para el lanzamiento conviene un servicio de emails
 con dominio propio (por ejemplo Resend).
@@ -56,12 +70,19 @@ npm run web
 
 1. Entrá a https://vercel.com con tu cuenta de GitHub.
 2. **Add New → Project** y elegí el repo `elclub`.
-3. En **Environment Variables** cargá las 3 variables de `.env.example` con tus datos
-   (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` y `EXPO_PUBLIC_APP_URL`).
-   En `EXPO_PUBLIC_APP_URL` poné la dirección que te da Vercel (podés corregirla después y volver a publicar).
+3. En **Environment Variables** cargá estas 3 variables con tus datos:
+   `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` y `EXPO_PUBLIC_APP_URL`.
+   - **Tipo: Config**, no Secret. Vercel no deja usar Secret en variables que empiezan con `EXPO_PUBLIC_`,
+     porque esas quedan visibles en la página igual. No pasa nada: son datos públicos.
+   - **Entornos: Production, Preview y Development** (marcá los tres).
+   - Si ya la creaste como Secret, no se puede cambiar: borrala y creala de nuevo como Config.
+   - `EXPO_PUBLIC_SUPABASE_URL` va **sola**, sin nada después de `.supabase.co` (ni `/rest/v1`, ni barra final).
+   - En `EXPO_PUBLIC_APP_URL` poné la dirección que te da Vercel (podés corregirla después y volver a publicar).
+   - **Si cambiás una variable, tenés que volver a publicar** (Deployments → los tres puntos del último → Redeploy).
+     Los valores quedan guardados dentro de la web en el momento de publicarla.
 4. **Deploy**. Cada vez que se aprueba un cambio en `main`, Vercel publica la versión nueva solo.
 
-Después, en Supabase **Authentication → URL Configuration → Site URL**, poné esa misma dirección.
+Después, en Supabase **Authentication → URL Configuration → Site URL**, poné esa misma dirección (paso 2.6).
 
 ## Pasar los datos del prototipo
 
