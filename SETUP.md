@@ -9,9 +9,13 @@ Son 4 pasos, todos gratis. Tardás unos 30 minutos.
    Guardá la contraseña de la base en un lugar seguro.
 3. Cuando termine de crearse, andá a **SQL Editor → New query**, pegá todo el contenido de
    `supabase/migrations/20261221000000_base.sql` y tocá **Run**. Tiene que decir "Success".
-4. Andá a **Project Settings → API** y copiá:
-   - **Project URL**
-   - **anon public key**
+4. Copiá estos dos datos:
+   - **Project URL** (algo como `https://abcdefgh.supabase.co`). Está en **Project Settings → Data API**
+     (en el menú de la izquierda, abajo de "Integrations"). También aparece si tocás el botón **Connect** arriba de todo.
+     Si no la encontrás: es `https://` + el **Project ID** (Project Settings → General) + `.supabase.co`.
+   - **Publishable key** (empieza con `sb_publishable_`). Está en **Project Settings → API Keys**, sección "Publishable key".
+     **No uses la secret key** (`sb_secret_...`): esa da acceso total a la base y nunca va en la app.
+     Tampoco hace falta la "legacy anon key": Supabase la retira a principios de 2027.
 
 ## 2. Configurar los emails de ingreso (¡importante!)
 
@@ -52,7 +56,8 @@ npm run web
 
 1. Entrá a https://vercel.com con tu cuenta de GitHub.
 2. **Add New → Project** y elegí el repo `elclub`.
-3. En **Environment Variables** cargá las 3 variables de `.env.example` con tus datos.
+3. En **Environment Variables** cargá las 3 variables de `.env.example` con tus datos
+   (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` y `EXPO_PUBLIC_APP_URL`).
    En `EXPO_PUBLIC_APP_URL` poné la dirección que te da Vercel (podés corregirla después y volver a publicar).
 4. **Deploy**. Cada vez que se aprueba un cambio en `main`, Vercel publica la versión nueva solo.
 

@@ -1,11 +1,12 @@
 // Conexión con Supabase (base de datos + usuarios).
-// La URL y la clave pública se configuran en el archivo .env (ver SETUP.md).
+// La URL y la clave pública (publishable key, sb_publishable_...) se configuran en .env (ver SETUP.md).
+// También acepta la clave vieja "anon" por compatibilidad, pero Supabase la retira a principios de 2027.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 import { Platform } from "react-native";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
-const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "";
+const anonKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
 export const isConfigured = Boolean(url && anonKey);
 
