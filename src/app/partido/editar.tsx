@@ -124,7 +124,8 @@ export default function EditarPartido() {
       {f[team].map((l, i) => (
         <View key={l.playerId} style={st.line}>
           <T style={{ flex: 1 }} numberOfLines={1}>
-            {name(l.playerId)}{l.isGuest ? <Text style={{ color: colors.muted, fontSize: 12 }}>  · no vota</Text> : null}
+            {/* "Inv. 1" para que entre en el celular al lado de los botones de goles. */}
+            {l.isGuest ? name(l.playerId).replace("Invitado", "Inv.") : name(l.playerId)}
           </T>
           {played && <Stepper label="G" value={l.goals} onChange={(v) => updateLine(team, i, { goals: v })} />}
           {played && <Stepper label="A" value={l.assists} onChange={(v) => updateLine(team, i, { assists: v })} />}
