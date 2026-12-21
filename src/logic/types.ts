@@ -6,6 +6,8 @@ export interface PlayerLine {
   playerId: string;
   goals: number;
   assists: number;
+  /** Invitado (Invitado 1, 2 o 3): suma al resultado, pero no vota, no cuenta para el quórum, ni para la tabla, ni puede ser MVP. */
+  isGuest?: boolean;
 }
 
 /** Un partido del club (los "semanales", los que cuentan para la tabla). */

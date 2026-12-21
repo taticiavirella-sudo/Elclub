@@ -20,7 +20,10 @@ export interface Player {
 export interface ClubDetail {
   club: Club;
   isAdmin: boolean;
+  /** Jugadores del club (sin invitados). */
   players: Player[];
+  /** Invitado 1, 2 y 3: siempre existen, no votan ni entran en la tabla. */
+  guests: Player[];
   myPlayerId: string | null;
 }
 
@@ -42,6 +45,8 @@ export interface VoteStatus {
   i_voted: boolean;
   /** Cuántos de los que jugaron todavía no tienen cuenta (no pueden votar). */
   no_account: number;
+  /** Cuántos invitados jugaron (no votan ni cuentan para el quórum). */
+  guests: number;
 }
 
 export interface PlayerResult {
@@ -89,13 +94,16 @@ export async function getClub(clubId: string, userId: string): Promise<ClubDetai
   const me = check(
     await supabase.from("club_members").select("role").eq("club_id", clubId).eq("user_id", userId).single(),
   );
-  const players = check(
-    await supabase.from("players").select("id, name, user_id").eq("club_id", clubId).order("name"),
-  );
+  const all = check(
+    await supabase.from("players").select("id, name, user_id, is_guest").eq("club_id", clubId).order("name"),
+  ) as (Player & { is_guest: boolean })[];
+  const strip = ({ is_guest: _g, ...p }: Player & { is_guest: boolean }): Player => p;
+  const players = all.filter((p) => !p.is_guest).map(strip);
   return {
     club,
     isAdmin: me.role === "admin",
     players,
+    guests: all.filter((p) => p.is_guest).map(strip),
     myPlayerId: players.find((p) => p.user_id === userId)?.id ?? null,
   };
 }
@@ -120,15 +128,17 @@ interface MatchRow {
   id: string; club_id: string; played_on: string; kickoff: string | null; venue: string | null;
   format: 5 | 7 | 8; team_a_name: string; team_b_name: string;
   score_a: number | null; score_b: number | null; votes_close_at: string;
-  match_players: { player_id: string; team: "A" | "B"; goals: number; assists: number }[];
+  match_players: { player_id: string; team: "A" | "B"; goals: number; assists: number; players: { is_guest: boolean } | null }[];
 }
 
 const MATCH_COLUMNS =
-  "id, club_id, played_on, kickoff, venue, format, team_a_name, team_b_name, score_a, score_b, votes_close_at, match_players(player_id, team, goals, assists)";
+  "id, club_id, played_on, kickoff, venue, format, team_a_name, team_b_name, score_a, score_b, votes_close_at, match_players(player_id, team, goals, assists, players(is_guest))";
 
 function toMatch(r: MatchRow, mvps: Map<string, string[]>): MatchFull {
   const lines = (team: "A" | "B"): PlayerLine[] =>
-    r.match_players.filter((l) => l.team === team).map((l) => ({ playerId: l.player_id, goals: l.goals, assists: l.assists }));
+    r.match_players.filter((l) => l.team === team).map((l) => ({
+      playerId: l.player_id, goals: l.goals, assists: l.assists, ...(l.players?.is_guest ? { isGuest: true } : {}),
+    }));
   return {
     id: r.id, clubId: r.club_id, date: r.played_on, kickoff: r.kickoff, venue: r.venue, format: r.format,
     teamAName: r.team_a_name, teamBName: r.team_b_name, scoreA: r.score_a, scoreB: r.score_b,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeTable, minMatchesForEffectiveness, sortTable } from "./stats";
-import { line, match } from "./helpers.test-utils";
+import { guest, line, match } from "./helpers.test-utils";
 
 const byId = (rows: ReturnType<typeof computeTable>) => Object.fromEntries(rows.map((r) => [r.playerId, r]));
 
@@ -75,5 +75,13 @@ describe("sortTable", () => {
     expect(sortTable(rows, "effectiveness").map((r) => r.playerId)).toEqual(["a", "b", "c"]);
     expect(sortTable(rows, "effectiveness", "asc").map((r) => r.playerId)).toEqual(["b", "a", "c"]);
     expect(sortTable(rows, "played").map((r) => r.playerId)[0]).toBe("b");
+  });
+});
+
+describe("invitados en la tabla", () => {
+  it("no aparecen, pero el partido cuenta para los demás", () => {
+    const t = byId(computeTable([match("2026-02-01", 2, 1, [line("ana", 1), guest("g1", 1)], [line("beto", 1)], ["g1"])]));
+    expect(t.g1).toBeUndefined();
+    expect(t.ana).toMatchObject({ played: 1, won: 1, goals: 1, mvps: 0 });
   });
 });

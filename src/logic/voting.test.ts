@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { quorumFor, tally, validateBallot, type Ballot } from "./voting";
-import { line, match } from "./helpers.test-utils";
+import { guest, line, match } from "./helpers.test-utils";
 
 const m = match("2026-01-04", 3, 2, [line("a"), line("b")], [line("c"), line("d")]);
 const ballot = (voterId: string, mvpId: string, rate = 7): Ballot => ({
@@ -65,5 +65,20 @@ describe("tally", () => {
   it("empate total: MVP compartido", () => {
     const r = tally(m, [ballot("a", "c"), ballot("c", "a"), ballot("b", "a"), ballot("d", "c")], closes, "2026-01-07T00:00:00Z");
     expect(r.status === "done" && r.mvpIds).toEqual(["a", "c"]);
+  });
+});
+
+describe("invitados", () => {
+  const mg = match("2026-01-04", 4, 2, [line("a"), line("b"), guest("g1", 1)], [line("c"), line("d"), guest("g2"), guest("g3")]);
+  it("no cuentan para el quórum: 4 del club + 3 invitados = 3 votos", () => {
+    expect(tally(mg, [], "2026-01-05", "2026-01-04").needed).toBe(3);
+  });
+  it("no votan, no se los vota como MVP y no reciben nota", () => {
+    expect(validateBallot(mg, ballot("a", "c"), [])).toBeNull();
+    expect(validateBallot(mg, { ...ballot("a", "c"), voterId: "g1" }, [])).toMatch(/jugaron/);
+    expect(validateBallot(mg, ballot("a", "g1"), [])).toMatch(/invitados/);
+    const b = ballot("a", "c");
+    b.ratings.g1 = 8;
+    expect(validateBallot(mg, b, [])).toMatch(/no jugó/);
   });
 });

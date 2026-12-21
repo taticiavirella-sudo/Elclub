@@ -5,7 +5,8 @@
 // - Nadie se vota a sí mismo (ni como MVP ni con nota).
 // - El voto es anónimo: el resultado no dice quién votó qué.
 // - La votación cierra en la fecha que fija el admin al cargar el partido.
-// - Hace falta que vote al menos el 70% de los que jugaron (tengan cuenta o no). Si no se llega, no hay MVP ni notas.
+// - Hace falta que vote al menos el 70% de los jugadores del club que jugaron (tengan cuenta o no). Si no se llega, no hay MVP ni notas.
+// - Invitados (máximo 3 por partido): no votan, no reciben nota, no cuentan para el quórum y no pueden ser MVP.
 //
 // Reglas que todavía NO definió Santino y acá van con un valor provisorio:
 // - Escala de notas: enteros de 1 a 10.
@@ -25,7 +26,15 @@ export interface Ballot {
   ratings: Record<string, number>;
 }
 
-export const playersOf = (m: Match): string[] => [...m.teamA, ...m.teamB].map((l) => l.playerId);
+/** Jugadores del club que jugaron el partido (sin invitados): son los que votan y reciben nota. */
+export const playersOf = (m: Match): string[] =>
+  [...m.teamA, ...m.teamB].filter((l) => !l.isGuest).map((l) => l.playerId);
+
+export const guestsOf = (m: Match): string[] =>
+  [...m.teamA, ...m.teamB].filter((l) => l.isGuest).map((l) => l.playerId);
+
+/** Máximo de invitados por partido. */
+export const MAX_GUESTS = 3;
 
 /** Votos necesarios para que la votación valga. Cuenta con enteros para evitar errores de redondeo (10 × 0,7 = 7,0000001). */
 export const quorumFor = (playerCount: number): number => Math.ceil((playerCount * QUORUM_PERCENT) / 100);
@@ -36,6 +45,7 @@ export function validateBallot(match: Match, ballot: Ballot, alreadyVoted: strin
   if (!players.includes(ballot.voterId)) return "Solo votan los que jugaron el partido.";
   if (alreadyVoted.includes(ballot.voterId)) return "Ya votaste en este partido.";
   if (ballot.mvpId === ballot.voterId) return "No te podés votar como MVP.";
+  if (guestsOf(match).includes(ballot.mvpId)) return "Los invitados no pueden ser MVP.";
   if (!players.includes(ballot.mvpId)) return "El MVP tiene que ser alguien que jugó.";
   if (ballot.voterId in ballot.ratings) return "No te podés poner nota.";
   const others = players.filter((p) => p !== ballot.voterId);

@@ -24,7 +24,7 @@ export function ClubProvider({ clubId, children }: { clubId: string; children: R
     const [detail, matches, ratings] = await Promise.all([getClub(clubId, userId), getMatches(clubId), getRatings(clubId)]);
     return { detail, matches, ratings };
   }, [clubId, userId]);
-  const names = new Map((data?.detail.players ?? []).map((p) => [p.id, p.name]));
+  const names = new Map([...(data?.detail.players ?? []), ...(data?.detail.guests ?? [])].map((p) => [p.id, p.name]));
   return (
     <Ctx.Provider value={{
       detail: data?.detail ?? null, matches: data?.matches ?? [], ratings: data?.ratings ?? [], loading, error, reload,

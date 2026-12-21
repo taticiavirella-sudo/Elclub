@@ -75,6 +75,7 @@ export function computeTable(matches: Match[], period: Period = {}, ratings: Mat
     ];
     for (const { lines, res } of sides) {
       for (const line of lines) {
+        if (line.isGuest) continue; // los invitados no entran en la tabla
         const r = row(line.playerId);
         r.played++;
         if (res === "W") r.won++;
@@ -85,7 +86,8 @@ export function computeTable(matches: Match[], period: Period = {}, ratings: Mat
         r.assists += line.assists;
       }
     }
-    for (const id of m.mvpIds) row(id).mvps++;
+    const guests = new Set([...m.teamA, ...m.teamB].filter((l) => l.isGuest).map((l) => l.playerId));
+    for (const id of m.mvpIds) if (!guests.has(id)) row(id).mvps++;
   }
 
   const inPlayed = new Set(played.map((m) => m.id));

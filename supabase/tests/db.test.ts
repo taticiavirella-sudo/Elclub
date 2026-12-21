@@ -213,3 +213,52 @@ describe("asistencia", () => {
     expect(await as(U.beto, "select * from attendance")).toHaveLength(1);
   });
 });
+
+describe("invitados", () => {
+  /** Suma invitados al partido del setup y devuelve sus ids. */
+  async function addGuests(club: string, match: string, n: number) {
+    const rows = await as<{ id: string }>(U.admin,
+      "select id from players where club_id = $1 and is_guest order by name limit $2", [club, n]);
+    for (const r of rows) await as(U.admin, "insert into match_players (match_id, player_id, team, goals) values ($1, $2, 'B', 1)", [match, r.id]);
+    return rows.map((r) => r.id);
+  }
+
+  it("cada club tiene Invitado 1, 2 y 3, que nadie puede tocar ni reclamar", async () => {
+    const { club, code } = await setup();
+    const names = await as<{ name: string }>(U.ana, "select name from players where club_id = $1 and is_guest order by name", [club]);
+    expect(names.map((r) => r.name)).toEqual(["Invitado 1", "Invitado 2", "Invitado 3"]);
+    const g = await one(U.admin, "select id from players where club_id = $1 and name = 'Invitado 1'", [club]);
+    expect(await as(U.admin, "update players set name = 'Pepe' where id = $1 returning id", [g])).toHaveLength(0);
+    expect(await as(U.admin, "delete from players where id = $1 returning id", [g])).toHaveLength(0);
+    await expect(as(U.admin, "insert into players (club_id, name, is_guest) values ($1, 'Invitado 4', true)", [club]))
+      .rejects.toThrow(/row-level security/);
+    await as(U.intruso, "select join_club($1)", [code]);
+    await expect(as(U.intruso, "select claim_player($1, $2)", [club, g])).rejects.toThrow(/invitados/);
+  });
+
+  it("como máximo 3 invitados por partido (cada uno una sola vez)", async () => {
+    const { club, match } = await setup();
+    const [g1] = await addGuests(club, match, 3);
+    await expect(as(U.admin, "insert into match_players (match_id, player_id, team) values ($1, $2, 'A')", [match, g1]))
+      .rejects.toThrow(/duplicate|unique/);
+  });
+
+  it("los invitados no cuentan para el quórum, no se votan y no salen en los resultados", async () => {
+    const { club, match, ids } = await setup();
+    const guests = await addGuests(club, match, 3);
+    // 4 del club + 3 invitados: el quórum es 70% de 4 = 3.
+    const [s] = await as<{ needed: number; guests: number; no_account: number }>(U.ana, "select * from vote_status($1)", [match]);
+    expect(s).toMatchObject({ needed: 3, guests: 3, no_account: 0 });
+    // No se los puede votar como MVP ni ponerles nota.
+    await expect(as(U.ana, "select cast_vote($1, $2, $3)", [match, guests[0], ratingsFor(ids, "ana")])).rejects.toThrow(/invitados/);
+    const withGuest = JSON.stringify({ ...JSON.parse(ratingsFor(ids, "ana")), [guests[0]]: 9 });
+    await expect(as(U.ana, "select cast_vote($1, $2, $3)", [match, ids.beto, withGuest])).rejects.toThrow(/invitado/);
+    // Votan los 3 que hacen falta, sin notas para los invitados.
+    for (const n of ["ana", "beto", "caro"] as const)
+      await as(U[n], "select cast_vote($1, $2, $3)", [match, n === "ana" ? ids.beto : ids.ana, ratingsFor(ids, n)]);
+    await db.query("update matches set votes_close_at = now() - interval '1 minute' where id = $1", [match]);
+    const res = await as<{ player_id: string }>(U.ana, "select * from match_results($1)", [match]);
+    expect(res).toHaveLength(4);
+    expect(res.some((r) => guests.includes(r.player_id))).toBe(false);
+  });
+});
