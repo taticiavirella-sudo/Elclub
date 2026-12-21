@@ -3,7 +3,7 @@ import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useUserId } from "@/lib/auth";
-import { getClub, getMatches } from "@/lib/data";
+import { getClub, getMatches, getRatings } from "@/lib/data";
 import { dec, defaultYear, pct } from "@/lib/format";
 import { useLoad } from "@/lib/useLoad";
 import { computeTable, type Period } from "@/logic/stats";
@@ -20,8 +20,8 @@ export default function Jugador() {
 
   const { data, error, loading } = useLoad(async () => {
     if (!userId) return null;
-    const [club, matches] = await Promise.all([getClub(String(clubId), userId), getMatches(String(clubId))]);
-    return { club, matches };
+    const [club, matches, ratings] = await Promise.all([getClub(String(clubId), userId), getMatches(String(clubId)), getRatings(String(clubId))]);
+    return { club, matches, ratings };
   }, [clubId, userId]);
 
   const player = data?.club.players.find((p) => p.id === playerId);
@@ -32,7 +32,7 @@ export default function Jugador() {
     if (!data) return null;
     const p: Period = period === "all" ? {} : { from: `${period}-01-01`, to: `${period}-12-31` };
     const inP = data.matches.filter((m) => (!p.from || m.date >= p.from) && (!p.to || m.date <= p.to));
-    const table = computeTable(inP);
+    const table = computeTable(inP, {}, data.ratings);
     const ranked = [...table].sort((a, b) => b.points - a.points);
     const row = table.find((r) => r.playerId === playerId) ?? null;
     const results = resultsOf(String(playerId), inP);
@@ -66,6 +66,7 @@ export default function Jugador() {
             <Kpi value={row.goals} label="Goles" />
             <Kpi value={row.assists} label="Asist." />
             <Kpi value={row.mvps} label="MVP" />
+            <Kpi value={row.avgRating === null ? "–" : row.avgRating.toFixed(1).replace(".", ",")} label="Nota" />
           </Row>
           <Row style={{ flexWrap: "wrap", marginTop: 8 }}>
             <Kpi value={dec(row.goalsPerMatch)} label="GxP" />

@@ -11,6 +11,7 @@ import { appLink, shareWhatsApp } from "@/lib/share";
 import { errorText } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import { isPlayed } from "@/logic/types";
+import { playersOf } from "@/logic/voting";
 import { Button, Card, Chip, ErrorBox, Loading, Row, Screen, Section, Segmented, T } from "@/ui/kit";
 import { colors, fonts, radius } from "@/ui/theme";
 
@@ -35,9 +36,10 @@ export default function PartidoDetalle() {
   if (loading && !data) return <Loading />;
   if (!data) return <Screen><ErrorBox message={error} /></Screen>;
   const { match: m, club, vote, results, attendance } = data;
-  const name = (id: string) => club.players.find((p) => p.id === id)?.name ?? "?";
+  const name = (id: string) => [...club.players, ...club.guests].find((p) => p.id === id)?.name ?? "?";
   const done = isPlayed(m);
   const wa = done && m.scoreA! > m.scoreB!, wb = done && m.scoreB! > m.scoreA!;
+  const clubPlayers = playersOf(m); // sin invitados: son los que votan y cuentan para el quórum
   const iPlayed = !!club.myPlayerId && [...m.teamA, ...m.teamB].some((l) => l.playerId === club.myPlayerId);
 
   return (
@@ -56,6 +58,7 @@ export default function PartidoDetalle() {
               <Row key={l.playerId} style={st.rosterLine}>
                 <T numberOfLines={1} style={{ flex: 1, fontSize: 15 }}>
                   {name(l.playerId)}{m.mvpIds.includes(l.playerId) ? " ★" : ""}
+                  {l.isGuest ? <Text style={{ color: colors.muted, fontSize: 12 }}>  · invitado</Text> : null}
                 </T>
                 <Text style={st.stat}>{[l.goals ? `${l.goals} G` : "", l.assists ? `${l.assists} A` : ""].filter(Boolean).join(" · ")}</Text>
               </Row>
@@ -87,14 +90,27 @@ export default function PartidoDetalle() {
           {vote.status === "open" && (
             <>
               <T muted style={{ fontSize: 14 }}>
-                Cierra el {fmtDateTime(m.votesCloseAt)}. Votaron {vote.votes} de {m.teamA.length + m.teamB.length};
-                hacen falta {vote.needed} para que valga. Los resultados se ven cuando cierra.
+                Cierra el {fmtDateTime(m.votesCloseAt)}. Votaron {vote.votes} de {clubPlayers.length};
+                hacen falta {vote.needed} para que valga (70% de los jugadores del club que jugaron
+                {vote.guests > 0 ? `; ${vote.guests === 1 ? "el invitado no cuenta" : `los ${vote.guests} invitados no cuentan`}` : ""}).
+                Los resultados se ven cuando cierra.
               </T>
+              {vote.no_account > 0 && (
+                <Card style={{ marginTop: 12, borderLeftColor: colors.danger }}>
+                  <T bold>{vote.no_account === 1 ? "1 jugador de este partido no tiene cuenta" : `${vote.no_account} jugadores de este partido no tienen cuenta`}</T>
+                  <T muted style={{ fontSize: 14 }}>
+                    No pueden votar, pero cuentan para el quórum.
+                    {clubPlayers.length - vote.no_account < vote.needed
+                      ? " Así como está, no se llega a los votos necesarios: invitalos al club por WhatsApp y que elijan su nombre en el plantel."
+                      : " Invitalos al club para que puedan votar."}
+                  </T>
+                </Card>
+              )}
               {vote.i_voted ? (
                 <Card style={{ marginTop: 12 }}><T>✔ Ya votaste. Tu voto es anónimo.</T></Card>
               ) : iPlayed ? (
                 <VoteForm
-                  players={[...m.teamA, ...m.teamB].map((l) => l.playerId).filter((p) => p !== club.myPlayerId)}
+                  players={clubPlayers.filter((p) => p !== club.myPlayerId)}
                   name={name}
                   onSubmit={async (mvp, ratings) => { await castVote(m.id, mvp, ratings); await reload(); }}
                 />

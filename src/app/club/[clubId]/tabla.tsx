@@ -21,6 +21,7 @@ const COLS: { key: SortKey; label: string; fmt?: (r: TableRow) => string; w?: nu
   { key: "goalsPerMatch", label: "GxP", fmt: (r) => dec(r.goalsPerMatch), w: 56 },
   { key: "goalsPlusAssistsPerMatch", label: "G+AxP", fmt: (r) => dec(r.goalsPlusAssistsPerMatch), w: 64 },
   { key: "mvps", label: "MVP" },
+  { key: "avgRating", label: "Nota", fmt: (r) => (r.avgRating === null ? "–" : r.avgRating.toFixed(1).replace(".", ",")), w: 52 },
   { key: "points", label: "Pts", w: 52 },
 ];
 const ROW_H = 46;
@@ -34,7 +35,7 @@ function periodFor(k: PeriodKey): Period {
 }
 
 export default function Tabla() {
-  const { detail, matches, loading, error, playerName } = useClub();
+  const { detail, matches, ratings, loading, error, playerName } = useClub();
   const thisYear = String(new Date().getFullYear());
   const [picked, setPeriod] = useState<PeriodKey | null>(null);
   const period = picked ?? defaultYear(matches.filter(isPlayed).map((m) => m.date));
@@ -47,7 +48,7 @@ export default function Tabla() {
   }, [matches, thisYear]);
 
   const p = periodFor(period);
-  const rows = useMemo(() => sortTable(computeTable(matches, p), sortKey, dir), [matches, period, sortKey, dir]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rows = useMemo(() => sortTable(computeTable(matches, p, ratings), sortKey, dir), [matches, ratings, period, sortKey, dir]); // eslint-disable-line react-hooks/exhaustive-deps
   const totalPlayed = matches.filter((m) => isPlayed(m) && (!p.from || m.date >= p.from) && (!p.to || m.date <= p.to)).length;
 
   if (loading && !detail) return <Loading />;
@@ -122,8 +123,9 @@ export default function Tabla() {
       )}
       <T muted style={{ fontSize: 13, marginTop: 12 }}>
         Tocá una columna para ordenar; otra vez para invertir. Puntos: 3 por ganar, 1 por empatar.
-        Efectividad = puntos obtenidos ÷ puntos posibles; aparece desde {minMatchesForEffectiveness(totalPlayed)} partidos jugados
-        (51% de los {totalPlayed} del período). Tocá un nombre para ver su perfil.
+        Efectividad = puntos obtenidos ÷ puntos posibles; aparece desde {minMatchesForEffectiveness(totalPlayed)}{" "}
+        {minMatchesForEffectiveness(totalPlayed) === 1 ? "partido jugado" : "partidos jugados"} (51% de los {totalPlayed} del período).
+        Nota = promedio de las notas de la votación. Tocá un nombre para ver su perfil.
       </T>
     </Screen>
   );

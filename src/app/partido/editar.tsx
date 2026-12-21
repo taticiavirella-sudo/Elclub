@@ -30,6 +30,7 @@ export default function EditarPartido() {
   const [closeChoice, setCloseChoice] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [goalsOk, setGoalsOk] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,7 +63,8 @@ export default function EditarPartido() {
 
   const set = (patch: Partial<MatchInput>) => setF({ ...f, ...patch });
   const used = new Set([...f.teamA, ...f.teamB].map((l) => l.playerId));
-  const name = (id: string) => club.players.find((p) => p.id === id)?.name ?? "?";
+  const name = (id: string) => [...club.players, ...club.guests].find((p) => p.id === id)?.name ?? "?";
+  const freeGuests = club.guests.filter((g) => !used.has(g.id));
 
   function updateLine(team: "teamA" | "teamB", i: number, patch: Partial<PlayerLine> | null) {
     const arr = [...f![team]];
@@ -87,9 +89,22 @@ export default function EditarPartido() {
     return null;
   }
 
+  /** Goles del marcador que no se asignaron a ningún jugador (puede pasar: gol en contra, nadie se acuerda). */
+  function unassigned(): string | null {
+    if (!played) return null;
+    const miss = ([["teamA", f!.scoreA ?? 0, f!.teamAName], ["teamB", f!.scoreB ?? 0, f!.teamBName]] as const)
+      .map(([t, score, n]) => [n, score - f![t].reduce((x, l) => x + l.goals, 0)] as const)
+      .filter(([, d]) => d > 0);
+    if (!miss.length) return null;
+    return miss.map(([n, d]) => `${n}: ${d} ${d === 1 ? "gol" : "goles"} sin asignar`).join(" · ") +
+      ". Si es así (gol en contra, nadie se acuerda), tocá Guardar de nuevo.";
+  }
+
   async function save() {
     const v = validate();
     if (v) { setErr(v); return; }
+    const u = unassigned();
+    if (u && !goalsOk) { setErr(u); setGoalsOk(true); return; }
     setBusy(true); setErr(null);
     try {
       const input: MatchInput = {
@@ -108,7 +123,10 @@ export default function EditarPartido() {
       <Text style={st.panelTitle}>{title || "Equipo"}</Text>
       {f[team].map((l, i) => (
         <View key={l.playerId} style={st.line}>
-          <T style={{ flex: 1 }} numberOfLines={1}>{name(l.playerId)}</T>
+          <T style={{ flex: 1 }} numberOfLines={1}>
+            {/* "Inv. 1" para que entre en el celular al lado de los botones de goles. */}
+            {l.isGuest ? name(l.playerId).replace("Invitado", "Inv.") : name(l.playerId)}
+          </T>
           {played && <Stepper label="G" value={l.goals} onChange={(v) => updateLine(team, i, { goals: v })} />}
           {played && <Stepper label="A" value={l.assists} onChange={(v) => updateLine(team, i, { assists: v })} />}
           <Pressable accessibilityLabel={`Quitar a ${name(l.playerId)}`} onPress={() => updateLine(team, i, null)} style={{ padding: 6 }}>
@@ -122,6 +140,13 @@ export default function EditarPartido() {
           <Chip key={p.id} label={`+ ${p.name}`} onPress={() => set({ [team]: [...f[team], { playerId: p.id, goals: 0, assists: 0 }] } as Partial<MatchInput>)} />
         ))}
       </Row>
+      {freeGuests.length > 0 && (
+        <Row style={{ flexWrap: "wrap", marginTop: 6 }}>
+          {/* Se suma siempre el invitado de número más bajo que esté libre. */}
+          <Chip label={`+ ${freeGuests[0].name}`}
+            onPress={() => set({ [team]: [...f[team], { playerId: freeGuests[0].id, goals: 0, assists: 0, isGuest: true }] } as Partial<MatchInput>)} />
+        </Row>
+      )}
     </View>
   );
 
@@ -153,6 +178,9 @@ export default function EditarPartido() {
       )}
 
       <Section title="Jugadores">
+        <T muted style={{ fontSize: 13, marginBottom: 8 }}>
+          Si vino alguien de afuera, sumalo como invitado (hasta 3). Sus goles cuentan para el resultado, pero no vota, no se lo vota y no entra en la tabla.
+        </T>
         {!played && <T muted style={{ fontSize: 14, marginBottom: 8 }}>Opcional si todavía no se armaron los equipos. Los jugadores confirman asistencia desde el partido.</T>}
         {teamPanel("teamA", f.teamAName)}
         {teamPanel("teamB", f.teamBName)}
@@ -160,7 +188,7 @@ export default function EditarPartido() {
 
       <Section title="Cierre de la votación">
         <T muted style={{ fontSize: 14, marginBottom: 8 }}>
-          Obligatorio. Hasta ese momento los que jugaron pueden votar el MVP y las notas. Hace falta que vote el 75%.
+          Obligatorio. Hasta ese momento los que jugaron pueden votar el MVP y las notas. Hace falta que vote el 70% de los jugadores del club que jugaron (los invitados no cuentan).
         </T>
         <Row style={{ flexWrap: "wrap" }}>
           {[1, 2, 3, 7].map((d) => (

@@ -13,7 +13,7 @@ Para ponerla en marcha, seguí [SETUP.md](SETUP.md).
 - Plantel: el admin carga jugadores; cada amigo "reclama" el suyo al entrar.
 - El admin carga partidos (también con fecha pasada): resultado, goles, asistencias y **cierre obligatorio de la votación**.
 - Votación de MVP y notas de 1 a 10: solo votan los que jugaron, nadie se vota a sí mismo, voto anónimo,
-  hace falta el 75% de los votos. Las reglas se controlan en la base de datos, no solo en la app.
+  hace falta que vote el 70% de los que jugaron. Las reglas se controlan en la base de datos, no solo en la app.
 - Tabla anual (PJ, G, E, P, efectividad, goles, asistencias, G+A, GxP, G+AxP, MVP, puntos), filtrable por año/mes y ordenable.
 - Perfil de jugador con stats, forma reciente y rachas.
 - Confirmar asistencia al próximo partido y mandar la lista al grupo de WhatsApp.

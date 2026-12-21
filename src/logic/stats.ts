@@ -22,6 +22,15 @@ export interface TableRow {
   goalsPerMatch: number; // GxP
   goalsPlusAssistsPerMatch: number; // G+AxP
   mvps: number;
+  /** Nota promedio de la votación (promedio de sus notas por partido). null si no tiene notas. */
+  avgRating: number | null;
+}
+
+/** Nota promedio que sacó un jugador en un partido (sale de la votación cerrada). */
+export interface MatchRating {
+  matchId: string;
+  playerId: string;
+  rating: number;
 }
 
 export interface Period {
@@ -44,7 +53,7 @@ export function resultFor(own: number, other: number): Result {
 export const minMatchesForEffectiveness = (totalMatches: number): number =>
   Math.ceil(totalMatches * MIN_ATTENDANCE);
 
-export function computeTable(matches: Match[], period: Period = {}): TableRow[] {
+export function computeTable(matches: Match[], period: Period = {}, ratings: MatchRating[] = []): TableRow[] {
   const played = matches.filter((m) => isPlayed(m) && inPeriod(m.date, period));
   const rows = new Map<string, TableRow>();
   const row = (id: string): TableRow => {
@@ -52,7 +61,7 @@ export function computeTable(matches: Match[], period: Period = {}): TableRow[] 
     if (!r) {
       r = {
         playerId: id, played: 0, won: 0, drawn: 0, lost: 0, points: 0, effectiveness: null,
-        goals: 0, assists: 0, goalsPlusAssists: 0, goalsPerMatch: 0, goalsPlusAssistsPerMatch: 0, mvps: 0,
+        goals: 0, assists: 0, goalsPlusAssists: 0, goalsPerMatch: 0, goalsPlusAssistsPerMatch: 0, mvps: 0, avgRating: null,
       };
       rows.set(id, r);
     }
@@ -66,6 +75,7 @@ export function computeTable(matches: Match[], period: Period = {}): TableRow[] 
     ];
     for (const { lines, res } of sides) {
       for (const line of lines) {
+        if (line.isGuest) continue; // los invitados no entran en la tabla
         const r = row(line.playerId);
         r.played++;
         if (res === "W") r.won++;
@@ -76,7 +86,17 @@ export function computeTable(matches: Match[], period: Period = {}): TableRow[] 
         r.assists += line.assists;
       }
     }
-    for (const id of m.mvpIds) row(id).mvps++;
+    const guests = new Set([...m.teamA, ...m.teamB].filter((l) => l.isGuest).map((l) => l.playerId));
+    for (const id of m.mvpIds) if (!guests.has(id)) row(id).mvps++;
+  }
+
+  const inPlayed = new Set(played.map((m) => m.id));
+  const rSum = new Map<string, { sum: number; n: number }>();
+  for (const r of ratings) {
+    if (!inPlayed.has(r.matchId)) continue;
+    const e = rSum.get(r.playerId) ?? { sum: 0, n: 0 };
+    e.sum += r.rating; e.n++;
+    rSum.set(r.playerId, e);
   }
 
   const minPlayed = minMatchesForEffectiveness(played.length);
@@ -84,6 +104,8 @@ export function computeTable(matches: Match[], period: Period = {}): TableRow[] 
     r.goalsPlusAssists = r.goals + r.assists;
     r.goalsPerMatch = r.played ? r.goals / r.played : 0;
     r.goalsPlusAssistsPerMatch = r.played ? r.goalsPlusAssists / r.played : 0;
+    const rs = rSum.get(r.playerId);
+    r.avgRating = rs ? rs.sum / rs.n : null;
     r.effectiveness = r.played > 0 && r.played >= minPlayed ? r.points / (r.played * POINTS.W) : null;
   }
   return [...rows.values()];

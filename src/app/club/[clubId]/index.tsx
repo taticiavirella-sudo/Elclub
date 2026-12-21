@@ -5,7 +5,7 @@ import { useClub } from "@/lib/club";
 import { defaultYear, monthLabel } from "@/lib/format";
 import { isPlayed } from "@/logic/types";
 import { MatchCard } from "@/ui/MatchCard";
-import { Button, Empty, ErrorBox, Kpi, Loading, Row, Screen, Section } from "@/ui/kit";
+import { Button, Card, Empty, ErrorBox, Kpi, Loading, Row, Screen, Section, T } from "@/ui/kit";
 import { colors, fonts } from "@/ui/theme";
 
 export default function Partidos() {
@@ -28,6 +28,13 @@ export default function Partidos() {
         <Kpi value={goals} label="Goles" />
         <Kpi value={detail.players.length} label="Jugadores" />
       </Row>
+
+      {!detail.myPlayerId && (
+        <Card onPress={() => router.push(`/club/${detail.club.id}/club`)} style={{ marginTop: 8, borderLeftColor: colors.danger }}>
+          <T bold>Falta un paso: elegí cuál sos en el plantel</T>
+          <T muted style={{ fontSize: 14 }}>Sin eso no podés votar ni confirmar asistencia. Tocá acá.</T>
+        </Card>
+      )}
 
       {detail.isAdmin && (
         <Button label="+ Nuevo partido" style={{ marginTop: 8 }}

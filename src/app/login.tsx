@@ -1,4 +1,4 @@
-// Ingreso con email: te llega un código de 6 números y lo escribís acá.
+// Ingreso con email: te llega un código y lo escribís acá.
 // Sin contraseñas que olvidar.
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -72,7 +72,7 @@ export default function Login() {
             <Title>Revisá tu email</Title>
             <Subtitle>Te mandamos un código a {email.trim()}. Si no lo ves, fijate en spam y marcalo como “No es spam”.</Subtitle>
             <Field label="Código" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 8))}
-              keyboardType="number-pad" autoComplete="one-time-code" placeholder="123456" onSubmitEditing={() => code.length >= 6 && verify()} />
+              keyboardType="number-pad" autoComplete="one-time-code" placeholder="Código del email" onSubmitEditing={() => code.length >= 6 && verify()} />
             <ErrorBox message={error} />
             {info ? <Text style={{ color: colors.accent, fontFamily: fonts.body, marginBottom: 8 }}>{info}</Text> : null}
             <Button label="Entrar" onPress={verify} disabled={code.length < 6} loading={busy} />
