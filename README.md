@@ -1,24 +1,37 @@
-# Él club (nombre provisorio)
+# El club (nombre provisorio)
 
 App para que un grupo de amigos lleve las estadísticas de sus partidos de fútbol 5, 7 u 8,
 vote el MVP y las notas de cada partido, y compita en una tabla anual.
 
-## Qué hay por ahora
+Hecha con **Expo** (un solo código para web, iPhone y Android) y **Supabase** (usuarios y base de datos).
+Para ponerla en marcha, seguí [SETUP.md](SETUP.md).
 
-`src/logic/` tiene las reglas del juego, sin pantallas ni base de datos:
+## Qué hace (versión 0.1)
 
-- `stats.ts`: tabla anual (PJ, G, E, P, puntos 3/1/0, efectividad = puntos obtenidos / posibles,
-  goles, asistencias, G+A, GxP, G+AxP, MVP). Para tener efectividad hay que jugar el 51% de los partidos.
-- `streaks.ts`: rachas de victorias y sin perder.
-- `voting.ts`: votación de MVP y notas (solo votan los que jugaron, nadie se vota a sí mismo,
-  quórum del 75%, cierre en la fecha que fija el admin).
-- `importPrototype.ts`: pasa los datos del prototipo (La Chiquileague) a la app nueva.
+- Entrar con email y código (sin contraseña).
+- Crear un club o unirse con un código / link de WhatsApp.
+- Plantel: el admin carga jugadores; cada amigo "reclama" el suyo al entrar.
+- El admin carga partidos (también con fecha pasada): resultado, goles, asistencias y **cierre obligatorio de la votación**.
+- Votación de MVP y notas de 1 a 10: solo votan los que jugaron, nadie se vota a sí mismo, voto anónimo,
+  hace falta el 75% de los votos. Las reglas se controlan en la base de datos, no solo en la app.
+- Tabla anual (PJ, G, E, P, efectividad, goles, asistencias, G+A, GxP, G+AxP, MVP, puntos), filtrable por año/mes y ordenable.
+- Perfil de jugador con stats, forma reciente y rachas.
+- Confirmar asistencia al próximo partido y mandar la lista al grupo de WhatsApp.
+- Importar los datos del prototipo (La Chiquileague).
 
-Cada archivo tiene su `.test.ts` con ejemplos que muestran cómo funciona.
+## Dónde está cada cosa
 
-## Cómo correr los tests
+- `src/logic/` reglas del juego (tabla, rachas, votación, importación), sin pantallas. Con tests.
+- `src/app/` pantallas (cada archivo es una pantalla).
+- `src/lib/` conexión con Supabase y lectura/escritura de datos.
+- `src/ui/` piezas visuales y colores.
+- `supabase/migrations/` la base de datos y sus permisos. `supabase/tests/` tests de esas reglas.
+
+## Comandos
 
 ```
 npm install
-npm test
+npm test          # corre todos los tests
+npm run typecheck # revisa errores de tipos
+npm run web       # abre la app en el navegador (necesita .env, ver SETUP.md)
 ```
